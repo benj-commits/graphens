@@ -17,6 +17,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Check admin JavaScript syntax
+        run: |
+          for file in 7877o/app.js 7877o/app_part2.js 7877o/app_part3.js 7877o/app_part4.js 7877o/realtime_sync.js 7877o/delivery_fee_admin.js; do
+            if [ -f "$file" ]; then node --check "$file"; fi
+          done
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
