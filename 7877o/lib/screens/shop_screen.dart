@@ -12,6 +12,7 @@ class ShopScreen extends StatefulWidget {
 class _ShopScreenState extends State<ShopScreen> {
   String cat = 'All';
   String q = '';
+  String sort = 'Newest';
   late var stream = _loadProducts();
   int generation = 0;
 
@@ -37,6 +38,23 @@ class _ShopScreenState extends State<ShopScreen> {
             ],
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+          child: Row(children: [
+            const Icon(Icons.tune, size: 18),
+            const SizedBox(width: 8),
+            const Text('Sort by'),
+            const SizedBox(width: 10),
+            Expanded(child: DropdownButtonFormField<String>(
+              value: sort,
+              isDense: true,
+              decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+              items: const ['Newest', 'Price: low to high', 'Price: high to low', 'Name: A to Z']
+                  .map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+              onChanged: (value) { if (value != null) setState(() => sort = value); },
+            )),
+          ]),
+        ),
         SizedBox(
           height: 52,
           child: ListView(
@@ -60,8 +78,25 @@ class _ShopScreenState extends State<ShopScreen> {
                 TextButton(onPressed: _retry, child: const Text('Retry')),
               ]));
               if (!s.hasData) return const Center(child: CircularProgressIndicator(color: gold));
-              final list = s.data!.where((p) => (cat == 'All' || p['category'] == cat) && (q.isEmpty || (p['name'] ?? '').toString().toLowerCase().contains(q))).toList();
-              if (list.isEmpty) return const Center(child: Text('Nothing here yet'));
+              final list = s.data!.where((p) {
+                final searchable = '${p['name'] ?? ''} ${p['category'] ?? ''} ${p['description'] ?? ''}'.toLowerCase();
+                return (cat == 'All' || p['category'] == cat) && (q.isEmpty || searchable.contains(q));
+              }).toList();
+              list.sort((a, b) {
+                switch (sort) {
+                  case 'Price: low to high':
+                    return (a['price'] as num? ?? 0).compareTo(b['price'] as num? ?? 0);
+                  case 'Price: high to low':
+                    return (b['price'] as num? ?? 0).compareTo(a['price'] as num? ?? 0);
+                  case 'Name: A to Z':
+                    return (a['name'] ?? '').toString().toLowerCase().compareTo((b['name'] ?? '').toString().toLowerCase());
+                  default:
+                    final da = DateTime.tryParse(a['created_at']?.toString() ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0);
+                    final db = DateTime.tryParse(b['created_at']?.toString() ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0);
+                    return db.compareTo(da);
+                }
+              });
+              if (list.isEmpty) return Center(child: Text(q.isEmpty ? 'Nothing in this category yet' : 'No products match "$q"'));
               return GridView.builder(
                 padding: const EdgeInsets.all(12),
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 240, childAspectRatio: .72, crossAxisSpacing: 12, mainAxisSpacing: 12),
